@@ -42,6 +42,32 @@
     document.querySelectorAll('#arts .acard').forEach(c => { c.hidden = f !== 'all' && c.dataset.cat !== f; });
   });
 
+  // Header shadow + reading progress
+  const hdr = document.querySelector('header');
+  const prog = $('prog');
+  const onScroll = () => {
+    const y = window.scrollY, h = document.documentElement.scrollHeight - window.innerHeight;
+    if (hdr) hdr.classList.toggle('up', y > 8);
+    if (prog) prog.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, y / h) : 0) + ')';
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // Reveal on scroll (content stays visible if this never runs)
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if ('IntersectionObserver' in window && !still) {
+    const els = document.querySelectorAll('section h2:not(.lede), .lead, .vcard, .cbox, .private, .tcard, .panel, .pcard, a.acard, details.q, .info, .facts, .sgrid, .fgrid, .kw, .post > *:not(.answer), .qr');
+    const io = new IntersectionObserver((list, obs) => {
+      list.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); obs.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    els.forEach((el, i) => {
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return; // already on screen
+      el.classList.add('rv');
+      el.style.transitionDelay = (i % 4) * 70 + 'ms';
+      io.observe(el);
+    });
+  }
+
   // Consultation form: builds a text summary; nothing is stored or sent by the page itself.
   const form = $('f');
   if (!form) return;
